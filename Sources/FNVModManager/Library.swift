@@ -296,11 +296,6 @@ final class Library: ObservableObject {
         "Its layout wasn't recognised, so the whole folder was kept as it is. Check its files before installing."
       )
     }
-    if Archive.files(under: dest).contains(where: { $0.lowercased().hasSuffix(".dll") }) {
-      m.notes.append(
-        "Contains Windows plugin files (.dll). They are not used on the Mac: the port has its own script extension."
-      )
-    }
     mods.append(m)
     mods.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     save()
@@ -308,8 +303,32 @@ final class Library: ObservableObject {
 
   // MARK: installing
 
+  /// Windows program files (.dll, .exe, .asi) never go into the game: the Mac can't run them. The script extenders
+  /// the port knows are done by its own extension instead; the rest have no Mac counterpart.
+  nonisolated static func isWindowsBinary(_ rel: String) -> Bool {
+    ["dll", "exe", "asi"].contains((rel as NSString).pathExtension.lowercased())
+  }
+  /// What the port does in place of the Windows plugins it knows, by file name.
+  nonisolated static let portProvides: [String: String] = [
+    "nvse_1_4.dll": "xNVSE", "nvse_steam_loader.dll": "xNVSE", "nvse_loader.exe": "xNVSE",
+    "nvse_editor_1_4.dll": "xNVSE", "jip_nvse.dll": "JIP LN NVSE (in part)",
+    "johnnyguitar.dll": "JohnnyGuitar NVSE (in part)", "mcm.dll": "The Mod Configuration Menu",
+    "ui_organizer.dll": "UI Organizer (menu extensions)",
+  ]
+  /// A mod's Windows program files: what the port does itself, and the files nothing on the Mac stands in for.
+  nonisolated static func windowsBinaries(_ files: [String]) -> (provided: [String], missing: [String]) {
+    var provided = Set<String>()
+    var missing: [String] = []
+    for f in files where isWindowsBinary(f) {
+      let name = (f as NSString).lastPathComponent
+      if let p = portProvides[name.lowercased()] { provided.insert(p) } else { missing.append(name) }
+    }
+    return (provided.sorted(), missing.sorted { $0.localizedStandardCompare($1) == .orderedAscending })
+  }
+
   /// Documents at the top of a mod and its installer folder stay out of Data.
   nonisolated static func installable(_ rel: String) -> Bool {
+    if isWindowsBinary(rel) { return false }
     let parts = rel.split(separator: "/")
     if parts.first?.lowercased() == "fomod" { return false }
     if parts.count == 1

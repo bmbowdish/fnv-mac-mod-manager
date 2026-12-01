@@ -191,8 +191,24 @@ struct ModDetail: View {
                 ? "" : " (\(mod.backedUp.count) replaced; the originals are kept)") : "")
       )
       .foregroundStyle(.secondary)
-      ForEach(mod.notes, id: \.self) { n in
+      // (a note older versions wrote for any .dll; the lines below say more)
+      ForEach(mod.notes.filter { !$0.hasPrefix("Contains Windows plugin files") }, id: \.self) { n in
         Label(n, systemImage: "info.circle").foregroundStyle(.secondary)
+      }
+      let win = Library.windowsBinaries(files)
+      if !win.provided.isEmpty {
+        Label(
+          "Windows plugins the port does itself: \(win.provided.joined(separator: ", ")). Their files stay out of the game.",
+          systemImage: "checkmark.circle"
+        )
+        .foregroundStyle(.secondary)
+      }
+      if !win.missing.isEmpty {
+        Label(
+          "Windows-only files with no Mac version: \(win.missing.joined(separator: ", ")). They stay out of the game, and what the mod uses them for won't work.",
+          systemImage: "exclamationmark.triangle"
+        )
+        .foregroundStyle(.orange)
       }
       ForEach(overlaps, id: \.mod) { o in
         Label(
@@ -215,7 +231,7 @@ struct ModDetail: View {
           .lineLimit(1).truncationMode(.middle)
       }
       .listStyle(.bordered)
-      Text("Greyed files (documents and installer data) are not copied into the game.")
+      Text("Greyed files (documents, installer data and Windows programs) are not copied into the game.")
         .font(.footnote).foregroundStyle(.secondary)
     }
     .padding()
