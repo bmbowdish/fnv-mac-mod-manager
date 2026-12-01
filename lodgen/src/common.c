@@ -154,6 +154,33 @@ Image *ctx_image(Ctx *c, const char *path)
     return im;
 }
 
+Image *ctx_image_archived(Ctx *c, const char *path)
+{
+    char *key = xprintf("archived:%s", path);
+    char *gp = game_path(key);
+    free(key);
+    if (strmap_has(&c->image_cache, gp)) {
+        Image *im = strmap_get(&c->image_cache, gp);
+        free(gp);
+        return im;
+    }
+    uint8_t *d;
+    size_t n;
+    Image *im = NULL;
+    if (vfs_read_archived(c->vfs, path, &d, &n)) {
+        im = xcalloc(1, sizeof(*im));
+        char err[256];
+        if (!dds_decode(d, n, im, err, sizeof(err))) {
+            free(im);
+            im = NULL;
+        }
+        free(d);
+    }
+    strmap_set(&c->image_cache, gp, im);
+    free(gp);
+    return im;
+}
+
 int ctx_write(Ctx *c, const char *gamepath, const void *data, size_t len)
 {
     c->files_written++;

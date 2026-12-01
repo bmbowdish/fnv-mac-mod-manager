@@ -37,8 +37,8 @@ static void usage(void)
         "  --all-refs          use LOD models for every reference, not only visible-when-distant ones\n"
         "  --high-all          also put objects without High Priority LOD in the far (.High.) blocks\n"
         "  --single-sided      don't duplicate faces of double-sided sources\n"
-        "  --atlas-size N      object LOD atlas side in pixels (default 4096)\n"
-        "  --max-texture N     largest side a source texture keeps in the atlas (default 256)\n"
+        "  --atlas-size N      object LOD atlas side in pixels (default 8192)\n"
+        "  --max-texture N     largest side a source texture keeps in the atlas (default 512)\n"
         "  --max-repeat N      times a tiling texture may repeat in its atlas cell (default 4)\n"
         "  --tree-atlas-size N tree billboard atlas side (default 2048)\n"
         "  --terrain-size N    terrain texture side per chunk (default 256)\n"
@@ -408,8 +408,8 @@ int main(int argc, char **argv)
     cfg.do_trees = 1;
     cfg.require_vwd = 1;
     cfg.double_sided = 1;
-    cfg.atlas_size = 4096;
-    cfg.max_tex = 256;
+    cfg.atlas_size = 8192;
+    cfg.max_tex = 512;
     cfg.max_repeat = 4;
     cfg.tree_atlas_size = 2048;
     cfg.terrain_tex = 256;

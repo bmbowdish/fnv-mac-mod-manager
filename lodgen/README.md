@@ -65,6 +65,14 @@ same. Without the tangent space the far roads and rocks came out too bright; wit
 game stopped while loading. The first block compared (`Level4.X16.Y-36`) has the game's vertex and triangle counts and
 the same size of geometry data.
 
+With FNVLODGen Resources installed as well (its plugin turned on), the same run finds 31,384 LOD objects where the
+game's files alone give 17,551, and the view matched a LOD set pre-made with FNVLODGen from the same spots.
+
+Textures: the atlas is made from the LOD textures the game would load, so a loose retexture of one is used (12 of
+the 141 in that run). Most of the game's LOD textures are 64 or 128 pixels, and the atlas is no sharper than they
+are. A loose "colour" texture that is in fact a normal map (one retexture pack ships one) is passed over for the
+archives' copy, with a warning.
+
 ## Not yet checked against the game
 
 The tests check the files against the formats, but these need a run of the game (or a comparison with the game's

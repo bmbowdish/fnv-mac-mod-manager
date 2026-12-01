@@ -256,6 +256,42 @@ static void blit_gutter(Image *atlas, const Image *img, int x, int y, int gutter
     }
 }
 
+/* A colour texture that is really a normal map: nearly all of it the flat blue of one (some retexture packs ship
+   a normal map under a LOD colour texture's name, which the game's own pre-made atlas hides). */
+static int looks_like_normal_map(const Image *im)
+{
+    if (!im || im->w < 4 || im->h < 4) return 0;
+    long n = 0, flat = 0;
+    for (int y = 0; y < im->h; y += MAX(1, im->h / 32))
+        for (int x = 0; x < im->w; x += MAX(1, im->w / 32)) {
+            const uint8_t *p = im->px + ((size_t)y * im->w + x) * 4;
+            n++;
+            if (p[2] > 200 && abs((int)p[0] - 128) < 48 && abs((int)p[1] - 128) < 48) flat++;
+        }
+    return n > 0 && flat * 100 >= n * 90;
+}
+
+/* The colour texture of an atlas entry: the file the game would use, unless a loose one is a normal map by
+   mistake and the archives have the real one. */
+static Image *entry_diffuse(ObjGen *g, const Entry *e)
+{
+    if (!e->diffuse) return NULL;
+    Image *im = ctx_image(g->c, e->diffuse);
+    if (im && looks_like_normal_map(im)) {
+        Image *under = ctx_image_archived(g->c, e->diffuse);
+        if (under && !looks_like_normal_map(under)) {
+            static StrMap said;
+            if (!strmap_has(&said, e->diffuse)) {
+                strmap_set(&said, e->diffuse, (void *)1);
+                log_warn("%s (loose) is a normal map, not a colour texture: the game's own is used instead",
+                         e->diffuse);
+            }
+            return under;
+        }
+    }
+    return im;
+}
+
 static int build_atlas(ObjGen *g)
 {
     Config *cfg = g->c->cfg;
@@ -265,8 +301,10 @@ static int build_atlas(ObjGen *g)
     int *bw = xmalloc(sizeof(int) * n), *bh = xmalloc(sizeof(int) * n);
     for (int i = 0; i < n; i++) {
         Entry *e = &g->entries.a[i];
-        Image *im = e->diffuse ? ctx_image(g->c, e->diffuse) : NULL;
+        Image *im = entry_diffuse(g, e);
         if (e->diffuse && !im) log_warn("texture %s is missing; its LOD is drawn grey", e->diffuse);
+        if (e->diffuse && im)
+            log_debug("  atlas source %s (%dx%d, from %s)", e->diffuse, im->w, im->h, vfs_origin(g->c->vfs, e->diffuse));
         int w = im ? im->w : 16, h = im ? im->h : 16;
         while (w > cfg->max_tex || h > cfg->max_tex) w = MAX(1, w / 2), h = MAX(1, h / 2);
         e->tiles_u = MIN(e->span_u, cfg->max_repeat);
@@ -318,7 +356,7 @@ static int write_atlas(ObjGen *g)
     img_fill(&norm, 128, 128, 255, 0);
     for (size_t i = 0; i < g->entries.n; i++) {
         Entry *e = &g->entries.a[i];
-        Image *src = e->diffuse ? ctx_image(g->c, e->diffuse) : NULL;
+        Image *src = entry_diffuse(g, e);
         Image tile;
         if (src) {
             tile = tile_image(src, e->tiles_u, e->tiles_v, e->inner_w, e->inner_h);

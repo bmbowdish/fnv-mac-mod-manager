@@ -12,6 +12,7 @@ typedef struct VfsEntry {
     uint32_t size;    /* BSA: stored size (with embedded name, compressed size) */
     uint8_t compressed;
     char *host;       /* loose: host path */
+    struct VfsEntry *under; /* loose: the archives' copy this file stands in front of, if there is one */
 } VfsEntry;
 
 typedef struct {
@@ -35,6 +36,8 @@ void vfs_add_loose(Vfs *v);
 /* Reads a file by game path (any case, either slash). Returns 1 and a malloc'd buffer, or 0. */
 int vfs_read(Vfs *v, const char *path, uint8_t **out, size_t *len);
 int vfs_exists(Vfs *v, const char *path);
+/* Reads the archives' copy of a file a loose file replaces. Returns 0 when the file is not replaced. */
+int vfs_read_archived(Vfs *v, const char *path, uint8_t **out, size_t *len);
 /* Describes where a file comes from ("loose" or the archive name), for messages. */
 const char *vfs_origin(Vfs *v, const char *path);
 void vfs_free(Vfs *v);

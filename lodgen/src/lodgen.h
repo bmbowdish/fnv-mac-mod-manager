@@ -54,6 +54,8 @@ int lodsettings_write(Ctx *c, const char *world, const LodSettings *s);
 NifMesh *ctx_mesh(Ctx *c, const char *path);
 /* Loads and decodes a texture; NULL when missing. Cached. */
 Image *ctx_image(Ctx *c, const char *path);
+/* The archives' copy of a texture a loose file replaces (NULL when it is not replaced or can't be read). */
+Image *ctx_image_archived(Ctx *c, const char *path);
 int ctx_write(Ctx *c, const char *gamepath, const void *data, size_t len);
 void ctx_free(Ctx *c);
 

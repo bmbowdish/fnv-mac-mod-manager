@@ -178,6 +178,9 @@ static void scan_dir(Vfs *v, int source, const char *host_dir, const char *rel)
                 if (!e) {
                     e = xcalloc(1, sizeof(*e));
                     strmap_set(&v->files, gp, e);
+                } else if (!e->host && !e->under) { /* an archive has it too: kept behind the loose file */
+                    e->under = xcalloc(1, sizeof(*e));
+                    *e->under = *e;
                 }
                 free(e->host);
                 e->host = xstrdup(hp);
@@ -268,6 +271,15 @@ int vfs_read(Vfs *v, const char *path, uint8_t **out, size_t *len)
     if (!e) return 0;
     if (e->host) return read_file(e->host, out, len);
     return read_bsa_entry(v, e, out, len);
+}
+
+int vfs_read_archived(Vfs *v, const char *path, uint8_t **out, size_t *len)
+{
+    char *gp = game_path(path);
+    VfsEntry *e = strmap_get(&v->files, gp);
+    free(gp);
+    if (!e || !e->host || !e->under) return 0;
+    return read_bsa_entry(v, e->under, out, len);
 }
 
 int vfs_exists(Vfs *v, const char *path)
