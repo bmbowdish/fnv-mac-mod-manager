@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: MIT
-// Copyright (c) 2026 Braden Bowdish
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Braden Bowdish
 // FNV Mod Manager: adds, installs and removes mods for the Mac port of Fallout: New Vegas.
 import SwiftUI
 import UniformTypeIdentifiers

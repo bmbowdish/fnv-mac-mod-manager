@@ -1,6 +1,6 @@
 import AppKit
-// SPDX-License-Identifier: MIT
-// Copyright (c) 2026 Braden Bowdish
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Braden Bowdish
 // The mod library: each mod unpacked into its own folder under <game>/Mods, laid out like the game's Data folder,
 // and installed by copying its files into Data. What installing replaced is kept, and put back on uninstall.
 import Foundation
@@ -525,22 +525,18 @@ final class Library: ObservableObject {
 
 // MARK: distant LOD
 
-/// Distant LOD made for the current load order by fnv-lodgen (github.com/bmbowdish/fnv-lodgen), kept as a mod of its
-/// own, "Generated LOD", and installed like any other: what it replaces comes back when it is uninstalled.
+/// Distant LOD made for the current load order by fnv-lodgen (the lodgen folder of this project), kept as a mod of
+/// its own, "Generated LOD", and installed like any other: what it replaces comes back when it is uninstalled.
 extension Library {
   static let lodModName = "Generated LOD"
 
-  /// The generator: where FNV_LODGEN says, inside this app (build.sh puts it there when the fnv-lodgen project is
-  /// beside this one), or built in that project.
+  /// The generator: where FNV_LODGEN says, else the one build.sh puts inside this app.
   var lodTool: URL? {
     var places: [URL] = []
     if let e = ProcessInfo.processInfo.environment["FNV_LODGEN"], !e.isEmpty {
       places.append(URL(fileURLWithPath: e))
     }
     if let r = Bundle.main.resourceURL { places.append(r.appendingPathComponent("fnv-lodgen")) }
-    let beside = Bundle.main.bundleURL.deletingLastPathComponent()
-    places.append(beside.appendingPathComponent("fnv-lodgen"))
-    places.append(beside.appendingPathComponent("../../fnv-lodgen/fnv-lodgen").standardizedFileURL)
     return places.first { FileManager.default.isExecutableFile(atPath: $0.path) }
   }
 
@@ -548,8 +544,7 @@ extension Library {
     guard let dataDir, let modsDir else { return }
     guard let tool = lodTool else {
       message =
-        "The LOD generator (fnv-lodgen) isn't in this app. Build it beside this project and run build.sh again: "
-        + "see the README."
+        "The LOD generator (fnv-lodgen) isn't in this app. Run build.sh again: it builds the generator and puts it in."
       return
     }
     let name = Library.lodModName

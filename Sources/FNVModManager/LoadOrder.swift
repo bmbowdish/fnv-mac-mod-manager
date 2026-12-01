@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: MIT
-// Copyright (c) 2026 Braden Bowdish
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Braden Bowdish
 // The load order: which plugins in Data are on, and in what order the game loads them.
 // The game loads masters (.esm) and then plugins (.esp), each group by file date; plugins.txt (in the port's settings
 // folder, FalloutNV/plugins.txt) lists the ones that are on. Every change here is written at once: plugins.txt, and

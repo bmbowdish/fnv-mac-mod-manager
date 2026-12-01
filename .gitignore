@@ -4,3 +4,7 @@ build/
 *.xcodeproj
 .swiftpm/
 AppIcon.png
+lodgen/fnv-lodgen
+lodgen/build/
+__pycache__/
+fnv-lodgen-output/

@@ -11,9 +11,9 @@ A mod manager for the Apple Silicon Mac port of Fallout: New Vegas ([fnv-mac](ht
   game's own (`bInvalidateOlderFiles` in `Fallout.ini`; a setting).
 - **Remove** uninstalls a mod and moves its folder to the Trash.
 - **Generate LOD** makes the game's distant view (far buildings, pylons, roads, rocks) for the plugins that are
-  turned on, with [fnv-lodgen](https://github.com/bmbowdish/fnv-lodgen), and installs it as a mod of its own,
-  "Generated LOD". Press it again after adding, removing or reordering mods that change the world. `build.sh` puts
-  the generator into the app when the fnv-lodgen project is checked out beside this one.
+  turned on and installs it as a mod of its own, "Generated LOD". Press it again after adding, removing or
+  reordering mods that change the world. The generator is `fnv-lodgen`, in the `lodgen` folder (see its README); it
+  can also be run on its own from a terminal.
 - **Load Order** lists the plugins in `Data`: tick the ones to load and move them into order. Changes are saved as
   they are made. Opened from the port, it also shows which plugins the port's script extension can run.
 
@@ -48,7 +48,8 @@ To add a mod, download it from its author's page and drop the archive on the win
 
 ## License
 
-MIT, Copyright (c) 2026 Braden Bowdish. See `LICENSE`.
+GPL-3.0-or-later, Copyright (C) 2026 Braden Bowdish. See `LICENSE`. Versions published before this line changed
+were under the MIT license.
 
 Fallout and Fallout: New Vegas are trademarks of ZeniMax Media Inc. This project is not affiliated with or endorsed
 by ZeniMax, Bethesda Softworks or Obsidian Entertainment.
