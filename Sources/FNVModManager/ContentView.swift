@@ -107,6 +107,16 @@ struct ContentView: View {
           Label("Add", systemImage: "plus")
         }
         .help("Add a mod from an archive or a folder")
+        Button {
+          library.generateLOD()
+        } label: {
+          Label("Generate LOD", systemImage: "mountain.2")
+        }
+        .help(
+          "Make distant LOD (far buildings, pylons, roads) for the current load order and install it as the mod "
+            + "\u{201C}Generated LOD\u{201D}"
+        )
+        .disabled(library.busy != nil)
         if let mod = selected {
           if mod.installed {
             Button {

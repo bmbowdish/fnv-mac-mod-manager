@@ -7,6 +7,11 @@ APP="build/FNV Mod Manager.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp .build/release/FNVModManager "$APP/Contents/MacOS/FNV Mod Manager"
+# The LOD generator the Generate LOD button runs: built from the fnv-lodgen project when it is beside this one
+# (github.com/bmbowdish/fnv-lodgen; GPL-3.0-or-later, a separate program this app only starts).
+if [ -f ../fnv-lodgen/Makefile ]; then
+  if make -C ../fnv-lodgen >/dev/null; then cp ../fnv-lodgen/fnv-lodgen "$APP/Contents/Resources/fnv-lodgen"; fi
+fi
 # The app's icon: AppIcon.png beside this script (1024 x 1024), if there is one. It is not part of the repository.
 ICON_KEY=""
 if [ -f AppIcon.png ]; then

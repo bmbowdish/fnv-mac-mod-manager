@@ -14,6 +14,7 @@ struct Mod: Codable, Identifiable, Hashable {
   var addedPlugins: [String] = []  // plugin names this app added to plugins.txt
   var added = Date()
   var notes: [String] = []
+  var order: Int?  // installed after every mod with a lower number: decides whose copy of a shared file is in Data
 }
 
 /// A mod that ships several option folders: the user picks which to use.
@@ -360,6 +361,7 @@ final class Library: ObservableObject {
         mods[i].files = r.done
         mods[i].backedUp = r.backed
         mods[i].installed = !r.done.isEmpty
+        mods[i].order = (mods.compactMap { $0.order }.max() ?? 0) + 1
         let plugins = r.done.filter {
           !$0.contains("/")
             && Archive.pluginExtensions.contains(($0 as NSString).pathExtension.lowercased())
@@ -384,16 +386,36 @@ final class Library: ObservableObject {
       mods[i].installed
     else { return }
     let m = mods[i]
-    // a file another installed mod also put there stays, and so does what this mod kept of the original
-    let others = Set(
-      mods.filter { $0.installed && $0.name != name }.flatMap { $0.files }.map { $0.lowercased() })
+    // A file a mod installed later also put there is that mod's copy: it stays, and what this mod kept of the file
+    // from before becomes what the later mod keeps. Otherwise this mod's copy goes and what it kept comes back
+    // (the original, or the copy of a mod installed earlier).
+    let mine = m.order ?? 0
     let backup = backupDir.appendingPathComponent(name)
-    for rel in m.files where !others.contains(rel.lowercased()) {
+    for rel in m.files {
       let at = dataDir.appendingPathComponent(rel)
-      try? fm.removeItem(at: at)
-      if m.backedUp.contains(rel) {
-        try? fm.moveItem(at: backup.appendingPathComponent(rel), to: at)
+      let kept = backup.appendingPathComponent(rel)
+      let later = mods.filter {
+        $0.installed && $0.name != name && ($0.order ?? 0) > mine
+          && $0.files.contains { $0.lowercased() == rel.lowercased() }
+      }.min { ($0.order ?? 0) < ($1.order ?? 0) }
+      if let next = later {
+        if m.backedUp.contains(rel), let j = mods.firstIndex(where: { $0.name == next.name }) {
+          let theirs = backupDir.appendingPathComponent(next.name).appendingPathComponent(rel)
+          try? fm.createDirectory(
+            at: theirs.deletingLastPathComponent(), withIntermediateDirectories: true)
+          try? fm.removeItem(at: theirs)  // their copy of this mod's file
+          try? fm.moveItem(at: kept, to: theirs)
+          if !mods[j].backedUp.contains(rel) { mods[j].backedUp.append(rel) }
+        } else if let j = mods.firstIndex(where: { $0.name == next.name }) {
+          // this mod brought the file: without it there is nothing for the later mod to put back
+          try? fm.removeItem(
+            at: backupDir.appendingPathComponent(next.name).appendingPathComponent(rel))
+          mods[j].backedUp.removeAll { $0 == rel }
+        }
+        continue
       }
+      try? fm.removeItem(at: at)
+      if m.backedUp.contains(rel) { try? fm.moveItem(at: kept, to: at) }
       var dir = at.deletingLastPathComponent()  // folders this left empty go too
       while dir.standardizedFileURL.path != dataDir.standardizedFileURL.path,
         let c = try? fm.contentsOfDirectory(atPath: dir.path), c.isEmpty
@@ -498,5 +520,98 @@ final class Library: ObservableObject {
       try? lines.joined(separator: nl).write(to: ini, atomically: true, encoding: .windowsCP1252)
     }
     return changed
+  }
+}
+
+// MARK: distant LOD
+
+/// Distant LOD made for the current load order by fnv-lodgen (github.com/bmbowdish/fnv-lodgen), kept as a mod of its
+/// own, "Generated LOD", and installed like any other: what it replaces comes back when it is uninstalled.
+extension Library {
+  static let lodModName = "Generated LOD"
+
+  /// The generator: where FNV_LODGEN says, inside this app (build.sh puts it there when the fnv-lodgen project is
+  /// beside this one), or built in that project.
+  var lodTool: URL? {
+    var places: [URL] = []
+    if let e = ProcessInfo.processInfo.environment["FNV_LODGEN"], !e.isEmpty {
+      places.append(URL(fileURLWithPath: e))
+    }
+    if let r = Bundle.main.resourceURL { places.append(r.appendingPathComponent("fnv-lodgen")) }
+    let beside = Bundle.main.bundleURL.deletingLastPathComponent()
+    places.append(beside.appendingPathComponent("fnv-lodgen"))
+    places.append(beside.appendingPathComponent("../../fnv-lodgen/fnv-lodgen").standardizedFileURL)
+    return places.first { FileManager.default.isExecutableFile(atPath: $0.path) }
+  }
+
+  func generateLOD() {
+    guard let dataDir, let modsDir else { return }
+    guard let tool = lodTool else {
+      message =
+        "The LOD generator (fnv-lodgen) isn't in this app. Build it beside this project and run build.sh again: "
+        + "see the README."
+      return
+    }
+    let name = Library.lodModName
+    // its own old files are not what the new ones should be made from
+    if mods.first(where: { $0.name == name })?.installed == true { uninstall(name) }
+    let staging = modsDir.appendingPathComponent(".staging-lod-\(UUID().uuidString)")
+    let plugins = pluginsFile
+    busy = "Generating LOD"
+    busyItem = "for the current load order"
+    step = 0
+    steps = 0
+    Task {
+      let r = await Task.detached { () -> (ok: Bool, text: String) in
+        let p = Process()
+        p.executableURL = tool
+        var args = ["--data", dataDir.path, "--out", staging.path]
+        if FileManager.default.fileExists(atPath: plugins.path) {
+          args += ["--plugins", plugins.path]
+        }
+        p.arguments = args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = pipe
+        do { try p.run() } catch { return (false, error.localizedDescription) }
+        let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        p.waitUntilExit()
+        return (p.terminationStatus == 0, out)
+      }.value
+      let lines = r.text.split(separator: "\n").map(String.init)
+      let made = !Archive.files(under: staging).isEmpty
+      if r.ok && made {
+        let dest = modsDir.appendingPathComponent(name)
+        try? fm.removeItem(at: dest)
+        do {
+          try fm.moveItem(at: staging, to: dest)
+          busy = nil
+          busyItem = nil
+          load()
+          if let i = mods.firstIndex(where: { $0.name == name }) {
+            let day = Date().formatted(date: .abbreviated, time: .shortened)
+            mods[i].notes = [
+              "Made by Generate LOD on \(day) for the load order of that moment. "
+                + "Make it again after adding, removing or reordering mods that change the world."
+            ]
+            save()
+          }
+          install(name)
+          message = "Distant LOD made and installed. " + (lines.last ?? "")
+          return
+        } catch {
+          message = "The LOD was made but couldn't be put in the Mods folder: \(error.localizedDescription)"
+        }
+      } else {
+        try? fm.removeItem(at: staging)
+        let tail = lines.suffix(6).joined(separator: "\n")
+        message =
+          r.ok
+          ? "The generator found nothing to make LOD from.\n\(tail)"
+          : "The LOD generator stopped with an error:\n\(tail)"
+      }
+      busy = nil
+      busyItem = nil
+    }
   }
 }

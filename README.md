@@ -10,6 +10,10 @@ A mod manager for the Apple Silicon Mac port of Fallout: New Vegas ([fnv-mac](ht
   plugins (`.esp`, `.esm`) are turned on in the load order, and loose textures and meshes are allowed to replace the
   game's own (`bInvalidateOlderFiles` in `Fallout.ini`; a setting).
 - **Remove** uninstalls a mod and moves its folder to the Trash.
+- **Generate LOD** makes the game's distant view (far buildings, pylons, roads, rocks) for the plugins that are
+  turned on, with [fnv-lodgen](https://github.com/bmbowdish/fnv-lodgen), and installs it as a mod of its own,
+  "Generated LOD". Press it again after adding, removing or reordering mods that change the world. `build.sh` puts
+  the generator into the app when the fnv-lodgen project is checked out beside this one.
 - **Load Order** lists the plugins in `Data`: tick the ones to load and move them into order. Changes are saved as
   they are made. Opened from the port, it also shows which plugins the port's script extension can run.
 
