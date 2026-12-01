@@ -22,8 +22,10 @@ Needs macOS 14 or later and the Xcode command line tools (`xcode-select --instal
 
 ```
 git clone https://github.com/bmbowdish/fnv-mac-mod-manager && cd fnv-mac-mod-manager
-./build.sh          # builds build/FNV Mod Manager.app
+./build.sh
 ```
+
+That builds `build/FNV Mod Manager.app`.
 
 Move `build/FNV Mod Manager.app` to `Applications`, or next to the game's app. Then either:
 
