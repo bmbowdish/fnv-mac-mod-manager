@@ -52,15 +52,18 @@ final class Library: ObservableObject {
   init() {
     let d = UserDefaults.standard
     archiveInvalidation = d.object(forKey: "archiveInvalidation") as? Bool ?? true
-    // The port's settings and saves: "userdata" in the fnv-mac folder beside this project when there is one (as the
-    // port picks it), else Application Support. The port passes its own with --data.
-    let beside = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-      .deletingLastPathComponent().appendingPathComponent("fnv-mac/userdata")
-    var isDir: ObjCBool = false
-    supportDir = FileManager.default.fileExists(atPath: beside.path, isDirectory: &isDir) && isDir.boolValue
-      ? beside
-      : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
+    // The port's settings and saves: "userdata" in the fnv-mac folder beside this project when that folder holds the
+    // port (made here if the game hasn't run yet, as the port would), else Application Support. The port passes its
+    // own with --data.
+    let port = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent().appendingPathComponent("fnv-mac")
+    if FileManager.default.fileExists(atPath: port.appendingPathComponent("game.c").path) {
+      supportDir = port.appendingPathComponent("userdata")
+      try? FileManager.default.createDirectory(at: supportDir, withIntermediateDirectories: true)
+    } else {
+      supportDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
         "Library/Application Support/fnv-recomp")
+    }
     var game: String? = d.string(forKey: "gameDir")
     let args = CommandLine.arguments
     for (i, a) in args.enumerated() where i + 1 < args.count {
