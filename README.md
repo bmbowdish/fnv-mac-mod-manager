@@ -10,20 +10,28 @@ A mod manager for the Apple Silicon Mac port of Fallout: New Vegas ([fnv-mac](ht
   plugins (`.esp`, `.esm`) are turned on in the load order, and loose textures and meshes are allowed to replace the
   game's own (`bInvalidateOlderFiles` in `Fallout.ini`; a setting).
 - **Remove** uninstalls a mod and moves its folder to the Trash.
+- **Load Order** lists the plugins in `Data`: tick the ones to load and move them into order. Changes are saved as
+  they are made. Opened from the port, it also shows which plugins the port's script extension can run.
 
 It works on the game folder used by the port and on the port's settings in
 `~/Library/Application Support/fnv-recomp`. It contains no mods and no game files.
 
-## Build
+## Install
 
-Needs macOS 14 or later and the Xcode command line tools.
+Needs macOS 14 or later and the Xcode command line tools (`xcode-select --install`). Build it:
 
 ```
+git clone https://github.com/bmbowdish/fnv-mac-mod-manager && cd fnv-mac-mod-manager
 ./build.sh          # builds build/FNV Mod Manager.app
 ```
 
-Put the app in `Applications`, or next to the game's app. The port's settings window opens it with its Mods button and
-tells it where the game is; started on its own, it asks for the game folder once.
+Move `build/FNV Mod Manager.app` to `Applications`, or next to the game's app. Then either:
+
+- open the port (Fallout New Vegas.app) and press **Mods…** in its settings window, which opens this app and tells
+  it where the game is; or
+- open this app on its own. It asks for the game folder (the one with `FalloutNV.exe` and `Data`) once.
+
+To add a mod, download it from its author's page and drop the archive on the window, then press **Install**.
 
 ## Limits
 
