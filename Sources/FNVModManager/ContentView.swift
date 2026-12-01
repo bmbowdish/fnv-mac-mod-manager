@@ -6,12 +6,23 @@ struct ContentView: View {
     @EnvironmentObject var library: Library
     @State private var selection: String?
     @State private var confirmRemove = false
+    @State private var page = Page.mods
+    enum Page: String, CaseIterable { case mods = "Mods", loadOrder = "Load Order" }
 
     private var selected: Mod? { library.mods.first { $0.name == selection } }
 
     var body: some View {
         Group {
-            if library.gameDir == nil { needsGame } else { browser }
+            if library.gameDir == nil { needsGame }
+            else {
+                Group { if page == .mods { browser } else { LoadOrderView() } }
+                    .toolbar {
+                        ToolbarItem(placement: .principal) {
+                            Picker("", selection: $page) { ForEach(Page.allCases, id: \.self) { Text($0.rawValue) } }
+                                .pickerStyle(.segmented).labelsHidden()
+                        }
+                    }
+            }
         }
         .alert("FNV Mod Manager", isPresented: Binding(get: { library.message != nil }, set: { if !$0 { library.message = nil } })) {
             Button("OK") { library.message = nil }

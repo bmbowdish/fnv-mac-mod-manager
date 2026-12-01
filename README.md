@@ -22,7 +22,7 @@ Needs macOS 14 or later and the Xcode command line tools.
 ./build.sh          # builds build/FNV Mod Manager.app
 ```
 
-Put the app in `Applications`, or next to the game's app. The port's settings window opens it from its Mods tab and
+Put the app in `Applications`, or next to the game's app. The port's settings window opens it with its Mods button and
 tells it where the game is; started on its own, it asks for the game folder once.
 
 ## Limits

@@ -40,6 +40,8 @@ final class Library: ObservableObject {
     @Published var steps = 0
     @Published var message: String?
     @Published var pending: PendingImport?
+    @Published var plugins: [Plugin] = []   // the load order (LoadOrder.swift)
+    private(set) var portExecutable: URL?   // the port's own program, when it opened this app: it answers "works here"
     @Published var archiveInvalidation: Bool {
         didSet { UserDefaults.standard.set(archiveInvalidation, forKey: "archiveInvalidation") }
     }
@@ -55,7 +57,9 @@ final class Library: ObservableObject {
         for (i, a) in args.enumerated() where i + 1 < args.count {
             if a == "--game" { game = args[i + 1] }
             if a == "--data" { supportDir = URL(fileURLWithPath: args[i + 1]) }
+            if a == "--port", !args[i + 1].isEmpty { d.set(args[i + 1], forKey: "portExecutable") }
         }
+        portExecutable = d.string(forKey: "portExecutable").map { URL(fileURLWithPath: $0) }
         if let g = game, FileManager.default.fileExists(atPath: g + "/Data") {
             gameDir = URL(fileURLWithPath: g)
             d.set(g, forKey: "gameDir")
@@ -68,6 +72,11 @@ final class Library: ObservableObject {
     private var stateFile: URL? { modsDir?.appendingPathComponent("mods.json") }
     private var backupDir: URL? { modsDir?.appendingPathComponent(".backup") }
     private var pluginsTxt: URL { supportDir.appendingPathComponent("FalloutNV/plugins.txt") }
+    var pluginsFile: URL { pluginsTxt }
+    /// The names plugins.txt lists (nil: there is no plugins.txt yet).
+    func pluginLines() -> [String]? {
+        readPlugins()?.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && !$0.hasPrefix("#") }
+    }
 
     // MARK: the game folder and the list
 
@@ -95,6 +104,7 @@ final class Library: ObservableObject {
         list.removeAll { !folders.contains($0.name) && !$0.installed }
         for f in folders where !list.contains(where: { $0.name == f }) { list.append(Mod(name: f)) }
         mods = list.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        reloadPlugins()
     }
     private func save() {
         guard let stateFile else { return }
@@ -333,13 +343,14 @@ final class Library: ObservableObject {
         }
         var added: [String] = []
         for n in names where !lines.contains(where: { $0.caseInsensitiveCompare(n) == .orderedSame }) { lines.append(n); added.append(n) }
-        if !added.isEmpty { writePlugins(lines) }
+        if !added.isEmpty { writePlugins(lines); reloadPlugins() }
         return added
     }
     private func removePlugins(_ names: [String]) {
         guard !names.isEmpty, var lines = readPlugins() else { return }
         lines.removeAll { l in names.contains { $0.caseInsensitiveCompare(l) == .orderedSame } }
         writePlugins(lines)
+        reloadPlugins()
     }
     /// Loose textures and meshes only replace the game's own when Fallout.ini says so (bInvalidateOlderFiles=1).
     private func ensureArchiveInvalidation() -> Bool {
