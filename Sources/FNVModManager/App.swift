@@ -4,8 +4,14 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// Closing the window quits the app: there is nothing for it to do without one.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
 @main
 struct FNVModManagerApp: App {
+  @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
   @StateObject private var library = Library()
 
   var body: some Scene {
