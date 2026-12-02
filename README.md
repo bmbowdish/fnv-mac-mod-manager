@@ -43,6 +43,9 @@ moved to `Applications` or next to the game's app. Then either:
 - open this app on its own. It asks for the game folder (the one with `FalloutNV.exe` and `Data`) once.
 
 To add a mod, download it from its author's page and drop the archive on the window, then press **Install**.
+Archives (7z, zip, rar, and the old `.fomod` packages) and unpacked folders both work, as does a loose Data subfolder
+such as `Textures` or `nvse`. A folder that holds several mods side by side (copied out of a Windows game folder, say)
+is split: each mod in it is added on its own.
 
 ## Limits
 
