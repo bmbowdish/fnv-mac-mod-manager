@@ -52,14 +52,17 @@ final class Library: ObservableObject {
   init() {
     let d = UserDefaults.standard
     archiveInvalidation = d.object(forKey: "archiveInvalidation") as? Bool ?? true
-    // The port's settings and saves, as the port picks them: "userdata" in the fnv-mac folder beside this project
-    // when that folder holds the port (made here if the game hasn't run yet) and the launcher's "Settings and saves"
-    // isn't set to Application Support; else Application Support. The port passes its own with --data.
-    let port = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-      .deletingLastPathComponent().appendingPathComponent("fnv-mac")
+    // The port's settings and saves, as the port picks them: "userdata" in the port's folder when this project is
+    // the port's fnv-mac-mod-manager submodule (or, checked out on its own, sits beside an fnv-mac folder) and that
+    // folder holds the port (made here if the game hasn't run yet), unless the launcher's "Settings and saves" is set
+    // to Application Support; else Application Support. The port passes its own with --data.
+    let above = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+      .deletingLastPathComponent()
+    let isPort = { (u: URL) in FileManager.default.fileExists(atPath: u.appendingPathComponent("game.c").path) }
+    let port = isPort(above) ? above : above.appendingPathComponent("fnv-mac")
     let choice = CFPreferencesCopyAppValue("FNVDataLocation" as CFString, "com.bmbowdish.fnv-recomp" as CFString)
       as? String
-    if choice != "appsupport", FileManager.default.fileExists(atPath: port.appendingPathComponent("game.c").path) {
+    if choice != "appsupport", isPort(port) {
       supportDir = port.appendingPathComponent("userdata")
       try? FileManager.default.createDirectory(at: supportDir, withIntermediateDirectories: true)
     } else {
