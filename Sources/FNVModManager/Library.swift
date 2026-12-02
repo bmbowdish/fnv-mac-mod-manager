@@ -182,9 +182,25 @@ final class Library: ObservableObject {
     }
     return name
   }
-  private func addOne(_ url: URL, number: Int, of count: Int) async {
+  /// One dropped item. `named`: the mod's name when it is an item of a folder of several mods (the folder's own name
+  /// for its Data folder, the folder's name and the subfolder's for a loose Data subfolder).
+  private func addOne(_ url: URL, number: Int, of count: Int, named: String? = nil) async {
     let isDir = Archive.isDirectory(url)
-    let base = isDir ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent
+    if isDir, let items = await Task.detached(operation: { Archive.collectionItems(in: url) }).value {
+      let parent = url.lastPathComponent
+      for (k, item) in items.enumerated() {
+        let n = item.lastPathComponent
+        let name: String? =
+          n.lowercased() == "data" ? parent : Archive.dataFolderName(item) != nil ? "\(parent) \(n)" : nil
+        await addOne(item, number: k + 1, of: items.count, named: name)
+      }
+      message =
+        "\(parent) holds several mods, so each was added on its own: "
+        + items.map { $0.lastPathComponent }.joined(separator: ", ")
+        + ". Remove any you don't want before installing."
+      return
+    }
+    let base = named ?? (isDir ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent)
     let name = uniqueName(base)
     busy = isDir ? "Adding" : "Unpacking"
     busyItem = url.lastPathComponent
@@ -209,6 +225,10 @@ final class Library: ObservableObject {
           text:
             "\(url.lastPathComponent) is not a folder or an archive this app can open (7z, zip, rar)."
         )
+      }
+      if isDir, let sub = Archive.dataFolderName(url) {  // "Textures", "nvse": the folder itself goes into Data
+        try await store(name: name, roots: [url], recognised: true, movingFrom: staging, under: sub)
+        return
       }
       var roots = await Task.detached { Archive.dataRoots(in: top) }.value
       if roots.isEmpty {  // a set of archives (a pack in parts): each is unpacked and they are combined in order
@@ -280,12 +300,14 @@ final class Library: ObservableObject {
       if moving { try fm.moveItem(at: from, to: to) } else { try fm.copyItem(at: from, to: to) }
     }
   }
-  private func store(name: String, roots: [URL], recognised: Bool, movingFrom staging: URL)
-    async throws
-  {
+  /// `under`: a folder inside the mod the roots' files go in (a Data subfolder dropped on its own).
+  private func store(
+    name: String, roots: [URL], recognised: Bool, movingFrom staging: URL, under: String? = nil
+  ) async throws {
     guard let modsDir else { return }
     guard !roots.isEmpty else { throw SimpleError(text: "Nothing was chosen to add.") }
-    let dest = modsDir.appendingPathComponent(name)
+    let top = modsDir.appendingPathComponent(name)
+    let dest = under.map { top.appendingPathComponent($0) } ?? top
     try await Task.detached {
       try FileManager.default.createDirectory(at: dest, withIntermediateDirectories: true)
       let stagingPath = staging.standardizedFileURL.path + "/"

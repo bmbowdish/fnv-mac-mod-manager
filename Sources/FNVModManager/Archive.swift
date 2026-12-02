@@ -13,7 +13,10 @@ enum ArchiveError: LocalizedError {
 }
 
 enum Archive {
-  static let archiveExtensions: Set<String> = ["7z", "zip", "rar", "tar", "gz", "tgz", "bz2", "xz"]
+  /// "fomod": the old Nexus Mod Manager package, a 7z or zip archive under another name.
+  static let archiveExtensions: Set<String> = [
+    "7z", "zip", "rar", "tar", "gz", "tgz", "bz2", "xz", "fomod",
+  ]
   static let pluginExtensions: Set<String> = ["esp", "esm"]
   /// Files at the top of a mod that are about it, not part of it.
   static let documentExtensions: Set<String> = [
@@ -103,6 +106,30 @@ enum Archive {
       level = next
     }
     return []
+  }
+
+  /// A Data subfolder dropped on its own ("Textures", "nvse"): its name, which is part of the path its files go to.
+  static func dataFolderName(_ dir: URL) -> String? {
+    let n = dir.lastPathComponent
+    return dataFolders.contains(n.lowercased()) ? n : nil
+  }
+
+  /// A folder that holds several mods side by side, as one gathered from a Windows game folder does: a Data folder
+  /// or loose Data subfolders next to mods' own folders. Taken as one mod, the mods' folders would end up inside
+  /// Data. Its items, each to be added on its own: its folders and the archives in it. Nil for an ordinary mod.
+  static func collectionItems(in top: URL) -> [URL]? {
+    guard dataFolderName(top) == nil, top.lastPathComponent.lowercased() != "data", looksLikeData(top) else {
+      return nil
+    }
+    let dirs = children(top).filter { isDirectory($0) && $0.lastPathComponent.lowercased() != "fomod" }
+    let mods = dirs.filter {
+      let n = $0.lastPathComponent.lowercased()
+      return !dataFolders.contains(n) && (n == "data" || !dataRoots(in: $0).isEmpty || !archives(in: $0).isEmpty)
+    }
+    guard mods.count >= 2 else { return nil }
+    return (dirs + archives(in: top)).sorted {
+      $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
+    }
   }
 
   /// Archives lying directly in a folder (a download that is itself a set of archives, such as a pack in parts).
