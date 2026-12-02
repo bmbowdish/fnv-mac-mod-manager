@@ -18,21 +18,25 @@ A mod manager for the Apple Silicon Mac port of Fallout: New Vegas ([fnv-mac](ht
 - **Load Order** lists the plugins in `Data`: tick the ones to load and move them into order. Changes are saved as
   they are made. Opened from the port, it also shows which plugins the port's script extension can run.
 
-It works on the game folder used by the port and on the port's settings in
-`~/Library/Application Support/fnv-recomp`. It contains no mods and no game files.
+It works on the game folder used by the port and on the port's settings: `userdata` in the port's folder, or
+`~/Library/Application Support/fnv-recomp`, as the port's "Settings and saves" choice says. It contains no mods and
+no game files.
 
 ## Install
 
-Needs macOS 14 or later and the Xcode command line tools (`xcode-select --install`). Build it:
+Needs macOS 14 or later and the Xcode command line tools (`xcode-select --install`).
+
+It is a submodule of the port, [fnv-mac](https://github.com/bmbowdish/fnv-mac), at `fnv-mac-mod-manager`. In the
+port's folder:
 
 ```
-git clone https://github.com/bmbowdish/fnv-mac-mod-manager && cd fnv-mac-mod-manager
-./build.sh
+git submodule update --init fnv-mac-mod-manager
+fnv-mac-mod-manager/build.sh
 ```
 
-That builds `build/FNV Mod Manager.app`.
-
-Move `build/FNV Mod Manager.app` to `Applications`, or next to the game's app. Then either:
+That builds `fnv-mac-mod-manager/build/FNV Mod Manager.app`, where the port's **Mods…** button finds it. It can also
+be cloned and built on its own (`git clone https://github.com/bmbowdish/fnv-mac-mod-manager`, then `./build.sh`) and
+moved to `Applications` or next to the game's app. Then either:
 
 - open the port (Fallout New Vegas.app) and press **Mods…** in its settings window, which opens this app and tells
   it where the game is; or
